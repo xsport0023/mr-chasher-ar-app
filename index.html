@@ -186,7 +186,7 @@ h1{font-size:29px;letter-spacing:-.04em;line-height:1.15;margin:0;font-weight:95
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
 <script src="config.js"></script>
-<script src="ar-view.js?v=2026-10-04.dunning.7"></script><!-- 版の印。index.html と ar-view.js を必ず同じ版どうしで読む（成果表示の公開の直後に読み込み中のまま止まった。キャッシュの古い ar-view.js と混ざったと推測。確かめていない。2026-10-01） -->
+<script src="ar-view.js?v=2026-12-17.drag.1"></script><!-- 版の印。index.html と ar-view.js を必ず同じ版どうしで読む（成果表示の公開の直後に読み込み中のまま止まった。キャッシュの古い ar-view.js と混ざったと推測。確かめていない。2026-10-01） -->
 </head>
 <body>
 <div class="app">
@@ -241,7 +241,7 @@ h1{font-size:29px;letter-spacing:-.04em;line-height:1.15;margin:0;font-weight:95
   'use strict';
   var C = window.AR_CONFIG;
   var V = window.ArView;
-  var VIEW_VERSION = '2026-10-04.dunning.7';   // <script src="ar-view.js?v=…"> と ar-view.js の VERSION と同じ値にする（静的な試験で照らす）
+  var VIEW_VERSION = '2026-12-17.drag.1';   // <script src="ar-view.js?v=…"> と ar-view.js の VERSION と同じ値にする（静的な試験で照らす）
   var MOCK = new URLSearchParams(location.search).get('mock') === '1';
   var $ = function (s) { return document.querySelector(s); };
   var esc = function (v) { return String(v === null || v === undefined ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
@@ -305,6 +305,8 @@ h1{font-size:29px;letter-spacing:-.04em;line-height:1.15;margin:0;font-weight:95
   // ドラッグはマウス・トラックパッドなど「細かく指し示せる道具」が1つでもあれば有効（タッチパネル付きのパソコンを含む）。
   // スマートフォン（指だけ）は無効のまま（計画 §3-5・G10）。指でなぞるドラッグには対応しない
   // （W6 でタッチパネル付きのノートPCでドラッグできなかった報告を受けて変更。2026-09-26 ユーザー判断＝案A）
+  // ブラウザの答えは起動したときの状態のまま誤ることがある（2026-12-17: リモート操作の間に起動した Chrome が、マウスがあるのに「無い」と答え続けた）。
+  // 答えが「無い」でも、マウスが実際に動いたら有効にする（下の noticeMouse）。一度有効にしたら、その画面では戻さない
   var canDrag = window.matchMedia('(any-pointer: fine)').matches;
   function locked(id) { return has(S.unsettled, id); }
 
@@ -1823,6 +1825,17 @@ h1{font-size:29px;letter-spacing:-.04em;line-height:1.15;margin:0;font-weight:95
     if (e.key === 'Escape' && S.openId) closeDetail(false);
   }, true);
 
+  // マウスが実際に動いたら、ドラッグを使える端末として扱う（カードをつかめる形に描き直し、計測の端末も pc にする）。
+  // ボタンを押している間は見ない（押している途中に描き直すと、クリックやドラッグの相手のカードが入れ替わる）。見始めるのは、起動で版を確かめた後
+  function noticeMouse(e) {
+    if (canDrag) { document.removeEventListener('pointermove', noticeMouse, true); return; }
+    if (!V.isMouseMove(e)) return;
+    canDrag = true;
+    P.device = 'pc';
+    document.removeEventListener('pointermove', noticeMouse, true);
+    refreshViews();
+  }
+
   // ドラッグ（pointer が細かい端末だけ。draggable は cardHTML が付ける）
   document.addEventListener('dragstart', function (e) {
     var c = e.target.closest && e.target.closest('.invoice-card[draggable=true]');
@@ -1939,6 +1952,7 @@ h1{font-size:29px;letter-spacing:-.04em;line-height:1.15;margin:0;font-weight:95
   // ---- 起動 ----
   if (!V || V.VERSION !== VIEW_VERSION) { showScreen('stale'); return; }   // 新旧のファイルが混ざったら、止まる前に知らせる
   if (!C.GAS_URL && !MOCK) { showScreen('config'); return; }
+  if (!canDrag) document.addEventListener('pointermove', noticeMouse, true);   // 版が食い違う画面では見ない（古い ar-view.js には isMouseMove が無い）
   if (!MOCK) {
     var s = document.createElement('script');
     s.src = 'https://accounts.google.com/gsi/client';

@@ -749,7 +749,14 @@
     return out;
   }
 
+  // 本物のマウスが動いた出来事か（指・ペンは含めない。ボタンを押している間も含めない）。
+  // 指でなぞったときの pointerType は 'touch' なので、スマートフォンではドラッグを有効にしない
+  function isMouseMove(e) {
+    return !!e && e.pointerType === 'mouse' && e.buttons === 0;
+  }
+
   var api = {
+    isMouseMove: isMouseMove,
     STATUSES: STATUSES, laneOf: laneOf, norm: norm, matchesQuery: matchesQuery, passesDays: passesDays, filterCards: filterCards,
     sortCards: sortCards, memoExcerpt: memoExcerpt, ageClass: ageClass, ageLabel: ageLabel, yen: yen, jpDate: jpDate,
     summarize: summarize, historyLines: historyLines, shortAt: shortAt, classifyResponse: classifyResponse,
@@ -768,7 +775,7 @@
     dunningBlock: dunningBlock, fillDunning: fillDunning, dunningSig: dunningSig, dunningBoxState: dunningBoxState,
     pdfOrderAfter: pdfOrderAfter, pdfLastPick: pdfLastPick, pdfFailText: pdfFailText,
     lastShortLabel: lastShortLabel, dunningLastPick: dunningLastPick,
-    VERSION: '2026-10-04.dunning.7'   // index.html の VIEW_VERSION と <script src="ar-view.js?v=…"> と同じ（版の印。2026-10-04）
+    VERSION: '2026-12-17.drag.1'   // index.html の VIEW_VERSION と <script src="ar-view.js?v=…"> と同じ（版の印。2026-10-04）
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.ArView = api;
